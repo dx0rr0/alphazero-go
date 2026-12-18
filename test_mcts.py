@@ -1,6 +1,9 @@
 """Tests for mcts.py. Run with: uv run pytest -q"""
-from gorules import GameState, PASS
-from mcts import Node, select_child
+import random
+
+from gorules import GameState, PASS, WHITE
+from mcts import Node, backpropagate, run_simulation, select_child
+from players import make_random_player
 
 X, Y, Z = 12, 7, 0  # three arbitrary first moves: C3, C4, A5
 
@@ -36,3 +39,34 @@ def test_untried_moves_leaves_out_existing_children():
     untried = root.untried_moves()
     assert len(untried) == 24  # 25 points + PASS, minus the two tried
     assert X not in untried and PASS not in untried
+
+
+def test_backpropagate_gives_the_win_only_to_the_winners_moves():
+    root = node_with_children({X: (30, 40)})
+    x = root.children[X]
+    w1 = Node(x.state.play(Y))  # White's reply
+    w1.wins, w1.visits = 6, 7
+    backpropagate([root, x, w1], WHITE)
+    assert (x.wins, x.visits) == (30, 41)
+    assert (w1.wins, w1.visits) == (7, 8)
+
+
+def test_each_simulation_adds_one_visit_and_one_node():
+    rng = random.Random(0)
+    root = Node(GameState.new_game(5, komi=24.5))
+    for _ in range(26):
+        run_simulation(root, make_random_player(rng), rng)
+    assert root.visits == 26
+    assert len(root.children) == 26  # every first move tried exactly once
+    assert all(child.visits == 1 for child in root.children.values())
+
+
+def test_search_finds_the_winning_pass():
+    # Black has the only stone and White just passed: passing now wins at once.
+    rng = random.Random(0)
+    root = Node(GameState.new_game(5, komi=0.5).play(X).play(PASS))
+    for _ in range(500):
+        run_simulation(root, make_random_player(rng), rng)
+    most_visited = max(root.children, key=lambda move: root.children[move].visits)
+    assert most_visited == PASS
+    assert root.children[PASS].wins == root.children[PASS].visits

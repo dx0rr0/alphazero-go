@@ -1,10 +1,13 @@
 """Plain Monte Carlo Tree Search: no network, positions are judged by random games.
 
 Piece 1: the tree node and the selection formula (UCB1).
+Piece 2: one simulation: select, expand, simulate, backpropagate.
 """
 import math
+import random
 
-from gorules import GameState, Point
+from gorules import Color, GameState, Point
+from players import Player
 
 
 class Node:
@@ -32,3 +35,40 @@ def select_child(node: Node, exploration: float = 1.4) -> Node:
     """The child with the highest UCB1 score."""
     return max(node.children.values(),
                key=lambda child: ucb1_score(child, node.visits, exploration))
+
+
+def run_simulation(root: Node, rollout_player: Player, rng: random.Random) -> None:
+    """Grow the tree by one node and update the counts along the way."""
+    node = root
+    path = [root]
+
+    # 1. Select: walk down while every move of this node has been tried.
+    untried = node.untried_moves()
+    while not untried and node.children:
+        node = select_child(node)
+        path.append(node)
+        untried = node.untried_moves()
+
+    # 2. Expand: add one untried move (there are none if the game is over here).
+    if untried:
+        move = rng.choice(untried)
+        child = Node(node.state.play(move))
+        node.children[move] = child
+        node = child
+        path.append(node)
+
+    # 3. Simulate: play a fast game to the end. These positions are not added to the tree.
+    state = node.state
+    while not state.is_over():
+        state = state.play(rollout_player(state))
+
+    # 4. Backpropagate.
+    backpropagate(path, state.winner())
+
+
+def backpropagate(path: list[Node], winner: Color) -> None:
+    for node in path:
+        node.visits += 1
+        player_who_moved = -node.state.to_play
+        if player_who_moved == winner:
+            node.wins += 1
