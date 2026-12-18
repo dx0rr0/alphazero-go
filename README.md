@@ -1,0 +1,25 @@
+# alphazero-go
+
+An AlphaGo Zero-style Go player (a neural network plus tree search, trained only by playing against itself), built step by step to understand every piece.
+
+The goal is not a strong engine. It's a small-board player (5x5, then 7x7) that plays okay and is **light enough to train and run on a laptop CPU**, with no GPU.
+
+## Status
+| Step | What | State |
+|---|---|---|
+| 1 | Go rules engine: captures, suicide, ko (positional superko), Tromp-Taylor area scoring | done, tested |
+| 2 | Plain Monte Carlo Tree Search, no network, on 5x5 | next |
+| 3 | Policy/value network + self-play on 5x5 | |
+| 4 | 7x7 Go | |
+| 5 | Make it light: smaller network, int8, strength vs compute | |
+
+## Run the tests
+Needs [uv](https://docs.astral.sh/uv/).
+
+```
+uv run pytest -q
+```
+
+## Files
+- `gorules.py`: the rules. `Board` holds the stones and their physics (groups, liberties, captures, scoring). `GameState` holds a game: whose turn it is, ko history, passes, komi and the winner.
+- `test_gorules.py`: tests, each built from a hand-drawn board.
