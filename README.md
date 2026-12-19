@@ -32,12 +32,14 @@ uv run pytest -q
 - `match.py`: a match between two MCTS players with different settings, written as simulations,exploration,rollout: `uv run python match.py 400,1.4,A 100,1.4,A --games 100`.
 
 ## Results so far
-Each row changes one setting of a baseline MCTS (100 simulations per move, c = 1.4, rollout A) and plays 100 games against it on 5x5, komi 0.5, half with each colour.
+Each row changes one setting of a baseline MCTS (100 simulations per move, c = 1.4, rollout A) and plays 100 games against it (200 for c = 0.7) on 5x5, komi 0.5, half with each colour.
 
 | Change | Wins (± standard error) | Time per move vs baseline |
 |---|---|---|
 | 200 simulations | 71% ± 4.5 | 2.0x |
 | 400 simulations | 87% ± 3.4 | 4.2x |
-| c = 0.7 | 68% ± 4.7 | 1.0x |
+| c = 0.7 | 64% ± 3.4 | 1.0x |
 | c = 0.3 | 59% ± 4.9 | 1.0x |
 | rollout C | 65% ± 4.8 | 1.7x |
+
+With 400 simulations on both sides, c = 0.7 beats c = 1.4 in 61.5% ± 3.4 of 200 games.
