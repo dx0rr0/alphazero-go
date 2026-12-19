@@ -46,7 +46,7 @@ On the same games, without the 8 versions, 4 layers memorizes again. So the 8 ve
 |---|---|---|---|
 | Wins | 106 of 200 | 119 of 200 | **225 of 400 (56%)** |
 
-The extra layers cost little because most of a move isn't the network: it takes about 65 ms, and 100 looks at the board with 2 layers only about 9 ms (at experiment 6's speed).
+The extra layers cost little because more than half of a move isn't the network: [experiment 11](../11_where_the_time_goes/) measures each part.
 
 ## Takeaways
 - **A bigger network can take over.** After 24 s of study it plays at least as well as the network that needed 5 minutes of self-play to make the cards.
