@@ -9,7 +9,7 @@ The goal is not a strong engine. It's a small-board player (5x5, then 7x7) that 
 |---|---|---|
 | 1 | Go rules engine: captures, suicide, ko (positional superko), Tromp-Taylor area scoring | done, tested |
 | 2 | Plain Monte Carlo Tree Search, no network, on 5x5 | done: wins 99 of 100 games against random with 100 simulations per move |
-| 3 | Policy/value network + self-play on 5x5 | in progress: the training loop from zero is written; first long run is next |
+| 3 | Policy/value network + self-play on 5x5 | done: after 5 minutes of training from zero, wins 40 of 40 games against plain MCTS with 1600 simulations |
 | 4 | 7x7 Go | |
 | 5 | Make it light: smaller network, int8, strength vs compute | |
 
@@ -46,5 +46,6 @@ tests/
 | [4](experiments/04_exploration_c/) | Which c is best? | 0.7 beats 1.4 in about 63% of games, at no cost |
 | [5](experiments/05_rollouts/) | Do smarter rollouts help? | Stronger per simulation, but slower: no clear gain |
 | [6](experiments/06_network_size/) | How big should the network be? | 32 filters and 2 layers: without search, it beats the MCTS it learned from in 89% of games |
+| [7](experiments/07_first_training/) | Can it learn from zero in 5 minutes? With 50 or 100 simulations? | Yes, with both. The one trained with 100 wins 66% of their direct games |
 
 Games with the same seed and settings always play out the same. Times depend on the machine, and a laptop on battery can be about 3x slower, so only compare times measured in the same match.

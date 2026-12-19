@@ -60,8 +60,9 @@ def plot_losses(results: dict, folder: Path) -> None:
                 axis.plot(minutes, [entry[f"{kind}_{head}"] for entry in result["log"]],
                           color=color, linewidth=2, label=label)
             axis.set(title=f"{title}, {simulations} simulations")
-            axis.set_ylim(bottom=0)
         axes[1][column].set_xlabel("minutes of training")
+    for row_axes in axes:
+        row_axes[0].set_ylim(bottom=0)  # only now, so the top leaves room for both columns
     axes[0][0].legend(frameon=False)
     figure.savefig(folder / "losses.png", dpi=130)
     plt.close(figure)
