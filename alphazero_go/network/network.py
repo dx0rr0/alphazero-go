@@ -10,6 +10,8 @@
 
 No layer depends on the board size, so the same weights run on 5x5 and on 7x7.
 """
+from pathlib import Path
+
 import torch
 from torch import Tensor, nn
 
@@ -21,6 +23,7 @@ EMBEDDING_SIZE = 2  # numbers learned for each of the three values: white, empty
 class PolicyValueNet(nn.Module):
     def __init__(self, filters: int = 32, layers: int = 2):  # sizes: experiments/06
         super().__init__()
+        self.filters, self.layers = filters, layers
         self.embedding = nn.Embedding(3, EMBEDDING_SIZE)
         convolutions = []
         inputs = EMBEDDING_SIZE + 2  # plus whose turn it is and whether the opponent just passed
@@ -60,3 +63,15 @@ def encode(states: list[GameState]) -> tuple[Tensor, Tensor, Tensor]:
     to_play = torch.tensor([state.to_play for state in states], dtype=torch.float32)
     passed = torch.tensor([state.passes > 0 for state in states], dtype=torch.float32)
     return stones, to_play, passed
+
+
+def save_network(network: PolicyValueNet, path: Path | str) -> None:
+    torch.save({"filters": network.filters, "layers": network.layers,
+                "weights": network.state_dict()}, path)
+
+
+def load_network(path: Path | str) -> PolicyValueNet:
+    saved = torch.load(path)
+    network = PolicyValueNet(saved["filters"], saved["layers"])
+    network.load_state_dict(saved["weights"])
+    return network

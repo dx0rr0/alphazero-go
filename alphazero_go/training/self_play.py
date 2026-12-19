@@ -18,6 +18,7 @@ VARIED_MOVES = 6  # the first moves are drawn in proportion to their visits
 class Card(NamedTuple):
     state: GameState
     visit_shares: list[float]  # one per point, with pass last. They add up to 1
+    legal_moves: list[Point]
     winner: Color  # 1 if Black won the game, -1 if White did
 
 
@@ -58,9 +59,9 @@ def play_against_itself(evaluate: Evaluator, simulations: int, size: int, komi: 
         add_noise(root, rng)
         for _ in range(simulations - 1):
             run_simulation(root, evaluate)
-        positions.append((state, visit_shares(root)))
+        positions.append((state, visit_shares(root), list(root.children)))
         state = state.play(choose_move(root, len(positions) - 1, rng))
 
     # Only now do we know who won, so every card of the game gets the same answer.
     winner = state.winner()
-    return [Card(position, shares, winner) for position, shares in positions]
+    return [Card(position, shares, legal_moves, winner) for position, shares, legal_moves in positions]

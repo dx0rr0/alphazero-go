@@ -9,7 +9,7 @@ The goal is not a strong engine. It's a small-board player (5x5, then 7x7) that 
 |---|---|---|
 | 1 | Go rules engine: captures, suicide, ko (positional superko), Tromp-Taylor area scoring | done, tested |
 | 2 | Plain Monte Carlo Tree Search, no network, on 5x5 | done: wins 99 of 100 games against random with 100 simulations per move |
-| 3 | Policy/value network + self-play on 5x5 | in progress: the network, the search it guides and self-play are written; the training loop is next |
+| 3 | Policy/value network + self-play on 5x5 | in progress: the training loop from zero is written; first long run is next |
 | 4 | 7x7 Go | |
 | 5 | Make it light: smaller network, int8, strength vs compute | |
 
@@ -30,7 +30,7 @@ alphazero_go/
   players/      random players (rollouts A, B, C) and the game loop
   search/       Monte Carlo Tree Search: plain, and guided by the network
   network/      the policy/value network (PyTorch, CPU)
-  training/     self-play: games become positions to study
+  training/     self-play, studying, and the loop that repeats both
   evaluation/   matches between players
 scripts/        command-line tools
 experiments/    one folder per experiment: run.py and its write-up

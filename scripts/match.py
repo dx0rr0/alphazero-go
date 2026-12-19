@@ -1,7 +1,8 @@
 """Play a match between any two players.
 
 A player is 'random' or MCTS settings: simulations,exploration,rollout. Rollouts: A = random,
-B = never pass unless forced, C = B and never fill your own eye.
+B = never pass unless forced, C = B and never fill your own eye. A trained network is
+network.pt,simulations.
 
 Run with: uv run python scripts/match.py 400,0.7,A 100,0.7,A --games 100
 """

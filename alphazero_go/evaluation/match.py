@@ -7,10 +7,14 @@ from functools import partial
 from multiprocessing import Pool
 from typing import NamedTuple
 
+import torch
+
 from alphazero_go.game.gorules import BLACK, WHITE
+from alphazero_go.network.network import load_network
 from alphazero_go.players.players import (Player, make_eye_player, make_no_pass_player,
                                           make_random_player, play_game)
 from alphazero_go.search.mcts import EXPLORATION, make_mcts_player
+from alphazero_go.search.network_search import make_network_player
 
 # The random players that can finish MCTS's simulated games.
 ROLLOUTS = {"A": make_random_player, "B": make_no_pass_player, "C": make_eye_player}
@@ -26,10 +30,23 @@ class Settings(NamedTuple):
 RANDOM = Settings(simulations=0)
 
 
-def parse_settings(text: str) -> Settings:
-    """Read 'simulations,exploration,rollout', such as '400,0.7,A', or 'random'."""
+class NetworkSettings(NamedTuple):
+    """A trained network, saved in a file, with its search."""
+    path: str
+    simulations: int
+
+
+AnySettings = Settings | NetworkSettings
+
+
+def parse_settings(text: str) -> AnySettings:
+    """Read 'simulations,exploration,rollout', such as '400,0.7,A', 'random', or
+    'network.pt,simulations' for a trained network."""
     if text == "random":
         return RANDOM
+    if ".pt," in text:
+        path, simulations = text.rsplit(",", 1)
+        return NetworkSettings(path, int(simulations))
     simulations, exploration, rollout = text.split(",")
     if rollout not in ROLLOUTS:
         raise ValueError(f"unknown rollout {rollout}")
@@ -52,7 +69,10 @@ class TimedPlayer:
         return move
 
 
-def build_player(settings: Settings, rng: random.Random) -> TimedPlayer:
+def build_player(settings: AnySettings, rng: random.Random) -> TimedPlayer:
+    if isinstance(settings, NetworkSettings):
+        torch.set_num_threads(1)  # a match already runs one game on every core
+        return TimedPlayer(make_network_player(load_network(settings.path), settings.simulations))
     player = ROLLOUTS[settings.rollout](rng)
     if settings.simulations > 0:
         player = make_mcts_player(settings.simulations, player, rng, settings.exploration)
@@ -67,7 +87,7 @@ class GameResult(NamedTuple):
     second_moves: int
 
 
-def play_one(game_number: int, first: Settings, second: Settings,
+def play_one(game_number: int, first: AnySettings, second: AnySettings,
              size: int, komi: float, seed: int) -> GameResult:
     """One game. The first player is Black in even-numbered games and White in odd ones."""
     rng = random.Random(f"{seed}-{game_number}")  # every game has its own random numbers
@@ -84,8 +104,8 @@ def play_one(game_number: int, first: Settings, second: Settings,
 
 @dataclass
 class MatchResult:
-    first: Settings
-    second: Settings
+    first: AnySettings
+    second: AnySettings
     games: list[GameResult]
     seconds: float
 
@@ -101,9 +121,13 @@ class MatchResult:
     def standard_error(self) -> float:
         return math.sqrt(self.win_rate * (1 - self.win_rate) / len(self.games))
 
+    @property
+    def wins_as_black(self) -> int:
+        return sum(game.first_won for game in self.games[0::2])
+
     def __str__(self) -> str:
         per_color = len(self.games) // 2
-        wins_as_black = sum(game.first_won for game in self.games[0::2])
+        wins_as_black = self.wins_as_black
         first_think = (sum(game.first_seconds for game in self.games)
                        / sum(game.first_moves for game in self.games))
         second_think = (sum(game.second_seconds for game in self.games)
@@ -117,13 +141,15 @@ class MatchResult:
                 f"match took {self.seconds:.0f} s")
 
 
-def describe(settings: Settings) -> str:
+def describe(settings: AnySettings) -> str:
+    if isinstance(settings, NetworkSettings):
+        return f"{settings.path},{settings.simulations}"
     if settings == RANDOM:
         return "random"
     return f"{settings.simulations},{settings.exploration},{settings.rollout}"
 
 
-def play_match(first: Settings, second: Settings, games: int = 100, size: int = 5,
+def play_match(first: AnySettings, second: AnySettings, games: int = 100, size: int = 5,
                komi: float = 0.5, seed: int = 0, processes: int = 8) -> MatchResult:
     if games < 2 or games % 2:
         raise ValueError("games must be even, so each player gets each colour equally often")
