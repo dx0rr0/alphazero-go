@@ -11,7 +11,7 @@ The goal is not a strong engine. It's a small-board player (5x5, then 7x7) that 
 | 2 | Plain Monte Carlo Tree Search, no network, on 5x5 | done: wins 99 of 100 games against random with 100 simulations per move |
 | 3 | Policy/value network + self-play on 5x5 | done: after 5 minutes of training from zero, wins 40 of 40 games against plain MCTS with 1600 simulations |
 | 4 | 7x7 Go | |
-| 5 | Make it light: smaller network, int8, strength vs compute | |
+| 5 | Make it light: smaller network, int8, strength vs compute | started: a move with 100 simulations takes 4 ms |
 
 ## Run it
 Needs [uv](https://docs.astral.sh/uv/).
@@ -34,8 +34,8 @@ A player is `random` or MCTS settings: simulations per move, exploration constan
 alphazero_go/
   game/         the rules: board, captures, ko, scoring
   players/      random players (rollouts A, B, C) and the game loop
-  search/       Monte Carlo Tree Search: plain, and guided by the network
-  network/      the policy/value network (PyTorch, CPU)
+  search/       Monte Carlo Tree Search: plain, guided by the network, and a fast version of that
+  network/      the policy/value network (PyTorch to study, NumPy to play)
   training/     self-play, studying, and the loop that repeats both
   evaluation/   matches between players
 scripts/        command-line tools
@@ -57,7 +57,7 @@ tests/
 | [8](experiments/08_eight_versions/) | Do turned and mirrored positions help? | Yes: 75% of the games after the same amount of self-play |
 | [9](experiments/09_two_eyes/) | Does it know that two eyes are safe? | Usually, on positions like the ones it trained on. Not always on new ones |
 | [10](experiments/10_more_layers/) | Can a bigger network learn from the games of a smaller one? | Yes, in 24 seconds. With the same cards, 4 layers beat 2 in 60% of games, and in 56% with equal thinking time |
-| [11](experiments/11_where_the_time_goes/) | Where does the time of a move go? | 44% network, 39% rules, 4% choosing where to go. Only 1 in 10 of the boards it creates is ever visited |
+| [11](experiments/11_where_the_time_goes/) | Where does the time of a move go? | 44% network, 39% rules, 4% choosing where to go. Only 1 in 10 of the boards it creates is ever visited. Without that waste, and without PyTorch, the same search is 7 to 10 times faster, still in Python |
 
 All the networks are compared in the [Elo ratings](ratings/), with 0.25 seconds per move for everyone.
 
