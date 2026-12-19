@@ -1,6 +1,6 @@
 # 9. Does the network know that two eyes are safe?
 
-**Question:** a group with two eyes can never be captured. In a game, experiment 7's network gave Black +0.95 although White already had two eyes. Had these networks never seen such a group in training?
+**Question:** a group with two eyes can never be captured. In a game, experiment 7's network gave Black +0.95 although White already had two eyes. Do these networks never see such a group in training? (The rest of this experiment uses experiment 8's network, for both the training games and the values. Experiment 7's games were not checked.)
 
 **Setup:** the 800 self-play games that experiment 8's network trained on are replayed exactly (same weights and random numbers; the number of positions matches in every iteration). Benson's algorithm (`alphazero_go/game/life.py`) finds the positions where White has stones that can never be captured. At komi 24.5 Black needs the whole board, so White wins there unless it fills its own eyes. Then the final network says who wins.
 
@@ -39,4 +39,4 @@ And on a position from outside the training, with 11 stones and White safe thank
 
 ## Limits
 - Most of these positions were studied, so the table shows memory as well as understanding. The test from outside is a single position.
-- It isn't known why it fails. Two candidates, not tested: too few early examples, and only 2 layers, so no point sees further than 2 steps before everything is averaged.
+- It isn't known why it fails. Too few early examples is one candidate, not tested. Distance is not: with 2 layers each point sees 2 steps away, and from D2 that covers the whole white group. Two layers may still be too few to work out that the group is safe; that isn't tested either.
