@@ -26,5 +26,6 @@ uv run pytest -q
 - `players.py`: a player is a function from a `GameState` to a move. A random player (uniform over legal moves, pass included) and `play_game`.
 - `random_vs_random.py`: plays many random-vs-random games and reports who wins, game length and speed: `uv run python random_vs_random.py --games 1000 --komi 24.5`.
 - `test_players.py`: random games end with a winner; the same seed gives the same game.
-- `mcts.py`: plain Monte Carlo Tree Search (in progress). So far: the tree node, UCB1 selection and one full simulation.
+- `mcts.py`: plain Monte Carlo Tree Search with UCB1 selection and random rollouts, and a player that plays the most-visited move.
 - `test_mcts.py`: tests for the search.
+- `mcts_vs_random.py`: a match between MCTS and the random player, half the games with each colour: `uv run python mcts_vs_random.py --games 100 --simulations 100 --komi 0.5`.

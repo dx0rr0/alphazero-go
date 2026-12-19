@@ -2,6 +2,7 @@
 
 Piece 1: the tree node and the selection formula (UCB1).
 Piece 2: one simulation: select, expand, simulate, backpropagate.
+Piece 3: a player that searches, then plays the most-visited move.
 """
 import math
 import random
@@ -72,3 +73,13 @@ def backpropagate(path: list[Node], winner: Color) -> None:
         player_who_moved = -node.state.to_play
         if player_who_moved == winner:
             node.wins += 1
+
+
+def make_mcts_player(simulations: int, rollout_player: Player, rng: random.Random) -> Player:
+    """A player that builds a fresh tree for every move it has to choose."""
+    def mcts_player(state: GameState) -> Point:
+        root = Node(state)
+        for _ in range(simulations):
+            run_simulation(root, rollout_player, rng)
+        return max(root.children, key=lambda move: root.children[move].visits)
+    return mcts_player

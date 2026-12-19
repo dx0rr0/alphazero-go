@@ -2,7 +2,7 @@
 import random
 
 from gorules import GameState, PASS, WHITE
-from mcts import Node, backpropagate, run_simulation, select_child
+from mcts import Node, backpropagate, make_mcts_player, run_simulation, select_child
 from players import make_random_player
 
 X, Y, Z = 12, 7, 0  # three arbitrary first moves: C3, C4, A5
@@ -70,3 +70,12 @@ def test_search_finds_the_winning_pass():
     most_visited = max(root.children, key=lambda move: root.children[move].visits)
     assert most_visited == PASS
     assert root.children[PASS].wins == root.children[PASS].visits
+
+
+def test_mcts_player_plays_the_winning_pass_and_keeps_the_state():
+    rng = random.Random(0)
+    player = make_mcts_player(200, make_random_player(rng), rng)
+    state = GameState.new_game(5, komi=0.5).play(X).play(PASS)
+    points_before = list(state.board.points)
+    assert player(state) == PASS
+    assert state.board.points == points_before
