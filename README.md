@@ -39,6 +39,7 @@ alphazero_go/
   training/     self-play, studying, and the loop that repeats both
   evaluation/   matches between players
 scripts/        command-line tools
+ratings/        Elo ratings of the networks, and the games behind them
 experiments/    one folder per experiment: run.py and its write-up
 tests/
 ```
@@ -56,5 +57,8 @@ tests/
 | [8](experiments/08_eight_versions/) | Do turned and mirrored positions help? | Yes: 75% of the games after the same amount of self-play |
 | [9](experiments/09_two_eyes/) | Does it know that two eyes are safe? | Usually, on positions like the ones it trained on. Not always on new ones |
 | [10](experiments/10_more_layers/) | Can a bigger network learn from the games of a smaller one? | Yes, in 24 seconds. With the same cards, 4 layers beat 2 in 60% of games, and in 56% with equal thinking time |
+| [11](experiments/11_where_the_time_goes/) | Where does the time of a move go? | 44% network, 39% rules, 4% choosing where to go. Only 1 in 10 of the boards it creates is ever visited |
+
+All the networks are compared in the [Elo ratings](ratings/), with 0.25 seconds per move for everyone.
 
 Games with the same seed and settings always play out the same. Times depend on the machine, and a laptop on battery can be about 3x slower, so only compare times measured in the same match.
