@@ -8,8 +8,8 @@ The goal is not a strong engine. It's a small-board player (5x5, then 7x7) that 
 | Step | What | State |
 |---|---|---|
 | 1 | Go rules engine: captures, suicide, ko (positional superko), Tromp-Taylor area scoring | done, tested |
-| 2 | Plain Monte Carlo Tree Search, no network, on 5x5 | next |
-| 3 | Policy/value network + self-play on 5x5 | |
+| 2 | Plain Monte Carlo Tree Search, no network, on 5x5 | done: wins 98 of 100 games against random (100 simulations per move, komi 0.5) |
+| 3 | Policy/value network + self-play on 5x5 | next |
 | 4 | 7x7 Go | |
 | 5 | Make it light: smaller network, int8, strength vs compute | |
 
