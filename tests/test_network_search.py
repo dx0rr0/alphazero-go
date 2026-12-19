@@ -37,7 +37,11 @@ def test_first_visits_go_to_the_move_the_policy_likes():
 def test_bad_results_overrule_the_policy(player):
     """The policy loves A5, but whoever plays there loses."""
     def evaluate(state):
-        probabilities = {move: 0.9 if move == A5 else 0.1 for move in state.legal_moves()}
+        moves = state.legal_moves()
+        if A5 in moves:
+            probabilities = {move: 0.9 if move == A5 else 0.1 / (len(moves) - 1) for move in moves}
+        else:
+            probabilities = same_for_every_move(state)
         return probabilities, -player if state.board.points[A5] == player else player
     state = GameState.new_game(5)
     if player == WHITE:
@@ -59,6 +63,15 @@ def test_every_simulation_is_one_visit():
     root = search(GameState.new_game(5), 50, knows_nothing)
     assert root.visits == 50
     assert sum(child.visits for child in root.children.values()) == 49  # the first one was the root
+
+
+@pytest.mark.parametrize("winner", [BLACK, WHITE])
+def test_tries_every_move_once_when_one_side_wins_everywhere(winner):
+    """At komi 24.5 the network will think White always wins. Neither side should get stuck on
+    its first move (untried moves looking bad) or treat untried moves as better."""
+    root = search(GameState.new_game(5), 60, lambda state: (same_for_every_move(state), winner))
+    visits = [child.visits for child in root.children.values()]
+    assert min(visits) >= 2 and max(visits) <= 3
 
 
 def test_a_good_average_beats_an_equal_bonus():

@@ -31,21 +31,27 @@ class Node:
 
     @property
     def average_value(self) -> float:
-        """From -1 (always lost) to +1 (always won). A move nobody has tried counts as even, 0."""
-        return self.total_value / self.visits if self.visits else 0.0
+        """From -1 (always lost) to +1 (always won). Needs at least one visit."""
+        return self.total_value / self.visits
 
 
-def puct_score(child: Node, parent_visits: int, exploration: float) -> float:
+def puct_score(child: Node, parent: Node, exploration: float) -> float:
     """How much we want to visit this child next: how well it has done, plus a bonus that is
     larger for moves the policy head likes and shrinks with every visit."""
-    bonus = exploration * child.probability * math.sqrt(parent_visits) / (1 + child.visits)
-    return child.average_value + bonus
+    if child.visits:
+        value = child.average_value
+    else:
+        # Nobody has tried it: assume it's as good as the position we are in. The minus is there
+        # because the parent's average belongs to the opponent, who moved into it.
+        value = -parent.average_value
+    bonus = exploration * child.probability * math.sqrt(parent.visits) / (1 + child.visits)
+    return value + bonus
 
 
 def select_child(node: Node, exploration: float = EXPLORATION) -> Node:
     """The child with the highest PUCT score."""
     return max(node.children.values(),
-               key=lambda child: puct_score(child, node.visits, exploration))
+               key=lambda child: puct_score(child, node, exploration))
 
 
 def run_simulation(root: Node, evaluate: Evaluator, exploration: float = EXPLORATION) -> None:
