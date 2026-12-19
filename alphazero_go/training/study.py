@@ -24,6 +24,26 @@ def join(batches: list[Batch]) -> Batch:
     return {name: torch.cat([batch[name] for batch in batches]) for name in batches[0]}
 
 
+def eight_versions(cards: Batch) -> Batch:
+    """Every card turned 4 ways, each also in a mirror. Go has no up, down, left or right, so
+    all 8 are true. Whose turn it is, the passes and the winner don't change.
+
+    Repeated cards stay. On a symmetric board the 8 versions have the same stones, but their
+    visits are turned, so together they teach equal percentages for equal moves."""
+    size = cards["stones"].shape[1]
+    points = torch.arange(size * size).view(size, size)
+    versions = []
+    for board in (points, points.flip(1)):  # flip(1) is the mirror: left and right change places
+        for turns in range(4):
+            order = board.rot90(turns).flatten()  # which old point lands on each new point
+            with_pass = torch.cat([order, torch.tensor([size * size])])  # pass stays last
+            versions.append({**cards,
+                             "stones": cards["stones"].flatten(1)[:, order].view(-1, size, size),
+                             "shares": cards["shares"][:, with_pass],
+                             "legal": cards["legal"][:, with_pass]})
+    return join(versions)
+
+
 def losses(network: PolicyValueNet, batch: Batch) -> tuple[Tensor, Tensor]:
     """The two errors. Policy: how far the percentages are from the shares of visits (0 means
     identical). Value: the average squared distance to the result of the game."""

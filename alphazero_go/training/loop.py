@@ -13,7 +13,7 @@ import torch
 from alphazero_go.network.network import PolicyValueNet, save_network
 from alphazero_go.search.network_search import make_network_evaluator
 from alphazero_go.training.self_play import Card, play_against_itself
-from alphazero_go.training.study import join, measure, study, to_batch
+from alphazero_go.training.study import eight_versions, join, measure, study, to_batch
 
 
 class TrainingSettings(NamedTuple):
@@ -25,6 +25,7 @@ class TrainingSettings(NamedTuple):
     steps: int = 100  # handfuls of cards studied per iteration
     handful: int = 256
     learning_rate: float = 3e-3
+    eight_versions: bool = False  # also study every card turned and mirrored
     filters: int = 32
     layers: int = 2
     size: int = 5
@@ -76,7 +77,8 @@ def train(settings: TrainingSettings, folder: Path) -> list[dict]:
             recent_validation.append(to_batch([card for game in games[:apart] for card in game]))
             recent_training.append(to_batch([card for game in games[apart:] for card in game]))
             training = join(list(recent_training))
-            study(network, optimizer, training, settings.steps, settings.handful, generator)
+            to_study = eight_versions(training) if settings.eight_versions else training
+            study(network, optimizer, to_study, settings.steps, settings.handful, generator)
             seconds_studying += time.perf_counter() - start
 
             training_loss = measure(network, training)

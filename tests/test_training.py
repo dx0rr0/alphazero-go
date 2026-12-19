@@ -8,7 +8,7 @@ from alphazero_go.game.gorules import PASS, GameState
 from alphazero_go.network.network import PolicyValueNet, encode, load_network, save_network
 from alphazero_go.training.loop import TrainingSettings, train
 from alphazero_go.training.self_play import Card
-from alphazero_go.training.study import losses, measure, study, to_batch
+from alphazero_go.training.study import eight_versions, losses, measure, study, to_batch
 
 
 def cards() -> list[Card]:
@@ -43,6 +43,23 @@ def test_illegal_moves_dont_count_in_the_policy_error():
     assert not batch["legal"][0, 0] and batch["legal"].sum() == 25
     batch["legal"][0, 0] = True
     assert losses(network, batch)[0].item() > before  # now A5 takes some of the percentage
+
+
+def test_eight_versions_turn_the_visits_with_the_stones():
+    state = GameState.new_game(5).play(6).play(12)  # Black B4, White C3
+    shares = [0.0] * 26
+    shares[8], shares[17], shares[PASS] = 0.6, 0.3, 0.1  # D4, C2, pass
+    versions = eight_versions(to_batch([Card(state, shares, state.legal_moves(), 1)]))
+    assert len({tuple(stones.flatten().tolist()) for stones in versions["stones"]}) == 4  # B4 is on a diagonal
+    assert len({tuple(row.tolist()) for row in versions["shares"]}) == 8
+    assert versions["winner"].tolist() == [1.0] * 8 and versions["to_play"].tolist() == [1.0] * 8
+    for stones, row, legal in zip(versions["stones"], versions["shares"], versions["legal"]):
+        assert torch.equal(legal[:25], stones.flatten() == 0) and legal[PASS]
+        assert abs(row[PASS].item() - 0.1) < 1e-6
+    # Clockwise: B4 -> D4, so D4 -> D2 and C2 -> B3.
+    clockwise = [row for stones, row in zip(versions["stones"], versions["shares"])
+                 if stones[1, 3] == 1 and row[18] > 0.5]
+    assert len(clockwise) == 1 and abs(clockwise[0][11].item() - 0.3) < 1e-6
 
 
 def test_saved_network_gives_the_same_answers(tmp_path):
