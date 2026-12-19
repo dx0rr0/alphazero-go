@@ -38,7 +38,8 @@ def select_child(node: Node, exploration: float = 1.4) -> Node:
                key=lambda child: ucb1_score(child, node.visits, exploration))
 
 
-def run_simulation(root: Node, rollout_player: Player, rng: random.Random) -> None:
+def run_simulation(root: Node, rollout_player: Player, rng: random.Random,
+                   exploration: float = 1.4) -> None:
     """Grow the tree by one node and update the counts along the way."""
     node = root
     path = [root]
@@ -46,7 +47,7 @@ def run_simulation(root: Node, rollout_player: Player, rng: random.Random) -> No
     # 1. Select: walk down while every move of this node has been tried.
     untried = node.untried_moves()
     while not untried and node.children:
-        node = select_child(node)
+        node = select_child(node, exploration)
         path.append(node)
         untried = node.untried_moves()
 
@@ -75,11 +76,12 @@ def backpropagate(path: list[Node], winner: Color) -> None:
             node.wins += 1
 
 
-def make_mcts_player(simulations: int, rollout_player: Player, rng: random.Random) -> Player:
+def make_mcts_player(simulations: int, rollout_player: Player, rng: random.Random,
+                     exploration: float = 1.4) -> Player:
     """A player that builds a fresh tree for every move it has to choose."""
     def mcts_player(state: GameState) -> Point:
         root = Node(state)
         for _ in range(simulations):
-            run_simulation(root, rollout_player, rng)
+            run_simulation(root, rollout_player, rng, exploration)
         return max(root.children, key=lambda move: root.children[move].visits)
     return mcts_player
