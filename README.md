@@ -9,7 +9,7 @@ The goal is not a strong engine. It's a small-board player (5x5, then 7x7) that 
 |---|---|---|
 | 1 | Go rules engine: captures, suicide, ko (positional superko), Tromp-Taylor area scoring | done, tested |
 | 2 | Plain Monte Carlo Tree Search, no network, on 5x5 | done: wins 99 of 100 games against random with 100 simulations per move |
-| 3 | Policy/value network + self-play on 5x5 | next |
+| 3 | Policy/value network + self-play on 5x5 | in progress: the network is written and learns from MCTS games; self-play is next |
 | 4 | 7x7 Go | |
 | 5 | Make it light: smaller network, int8, strength vs compute | |
 
@@ -29,6 +29,7 @@ alphazero_go/
   game/         the rules: board, captures, ko, scoring
   players/      random players (rollouts A, B, C) and the game loop
   search/       Monte Carlo Tree Search
+  network/      the policy/value network (PyTorch, CPU)
   evaluation/   matches between players
 scripts/        command-line tools
 experiments/    one folder per experiment: run.py and its write-up
@@ -43,5 +44,6 @@ tests/
 | [3](experiments/03_scaling/) | Does more thinking help? | Yes: 4x the simulations wins 87% |
 | [4](experiments/04_exploration_c/) | Which c is best? | 0.7 beats 1.4 in about 63% of games, at no cost |
 | [5](experiments/05_rollouts/) | Do smarter rollouts help? | Stronger per simulation, but slower: no clear gain |
+| [6](experiments/06_network_size/) | How big should the network be? | 32 filters and 2 layers: without search, it beats the MCTS it learned from in 89% of games |
 
 Games with the same seed and settings always play out the same. Times depend on the machine, and a laptop on battery can be about 3x slower, so only compare times measured in the same match.
