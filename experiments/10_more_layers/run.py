@@ -41,23 +41,24 @@ def load_cards() -> tuple[dict, dict]:
     return to_batch(studied), to_batch(apart)
 
 
-def train_student(layers: int, seed: int, steps: int, studied: dict, apart: dict) -> Path:
+def train_student(layers: int, seed: int, steps: int, studied: dict, apart: dict,
+                  with_versions: bool = True) -> Path:
     torch.manual_seed(seed)
     network = PolicyValueNet(layers=layers)
     optimizer = torch.optim.Adam(network.parameters(), lr=3e-3)
     generator = torch.Generator().manual_seed(seed)
-    all_versions = eight_versions(studied)
+    to_study = eight_versions(studied) if with_versions else studied
     seconds = 0.0
     for part in range(1, 5):
         start = time.perf_counter()
-        study(network, optimizer, all_versions, steps // 4, 256, generator)
+        study(network, optimizer, to_study, steps // 4, 256, generator)
         seconds += time.perf_counter() - start
         (policy, value), (new_policy, new_value) = measure(network, studied), measure(network, apart)
         print(f"  {layers} layers, seed {seed}, {part * (steps // 4)} steps, {seconds:.0f} s: "
               f"policy {policy:.3f} / {new_policy:.3f}, value {value:.3f} / {new_value:.3f}", flush=True)
     with torch.inference_mode():
         print(f"  two eyes: value {network(*encode([TWO_EYES]))[1].item():+.2f}", flush=True)
-    path = RUNS / f"{layers}_layers_{seed}.pt"
+    path = RUNS / f"{layers}_layers_{seed}{'' if with_versions else '_one_version'}.pt"
     save_network(network, path)
     return path
 

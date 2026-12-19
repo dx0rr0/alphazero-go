@@ -6,6 +6,8 @@
 
 ```
 uv run python experiments/10_more_layers/run.py   # about 10 minutes, after experiment 9
+uv run python experiments/10_more_layers/memorizing.py   # about 2 minutes, after run.py
+uv run python experiments/10_more_layers/equal_time.py   # about 4 minutes, after run.py
 ```
 
 ## Result
@@ -25,13 +27,35 @@ uv run python experiments/10_more_layers/run.py   # about 10 minutes, after expe
 
 "Two eyes" is the position from [experiment 9](../09_two_eyes/).
 
+## Why didn't 4 layers memorize, as in experiment 6?
+`memorizing.py` repeats the same training without the 8 versions of each card. Value error (who wins), one number per seed:
+
+| | Studied | Kept apart |
+|---|---|---|
+| 2 layers, with the 8 versions | 0.385, 0.431 | 0.425, 0.476 |
+| 4 layers, with the 8 versions | 0.345, 0.347 | **0.431, 0.422** |
+| 2 layers, without | 0.246, 0.360 | 0.499, 0.511 |
+| 4 layers, without | 0.131, 0.150 | **0.719, 0.617** |
+
+On the same games, without the 8 versions, 4 layers memorizes again. So the 8 versions are what prevents it here, not only better games. The policy error on games kept apart is also lower with them (4 layers: 0.171 and 0.174, against 0.189 and 0.185).
+
+## With the same thinking time
+`equal_time.py` times whole moves, taking turns, on 60 positions. 4 layers took 1.03 to 1.31 times as long as 2 layers (median 1.07), so in the time of 100 simulations with 4 layers, 2 layers gets about 107.
+
+| 4 layers (100 simulations) against 2 layers (107) | Seed 0 | Seed 1 | Total |
+|---|---|---|---|
+| Wins | 106 of 200 | 119 of 200 | **225 of 400 (56%)** |
+
+The extra layers cost little because most of a move isn't the network: it takes about 65 ms, and 100 looks at the board with 2 layers only about 9 ms (at experiment 6's speed).
+
 ## Takeaways
 - **A bigger network can take over.** After 24 s of study it plays at least as well as the network that needed 5 minutes of self-play to make the cards.
 - **4 layers beat 2 with both seeds,** by a small margin: 60% is about 70 Elo points.
-- **It didn't memorize as in experiment 6.** On games it hadn't studied, its policy error was lower than with 2 layers, and its value error was similar.
+- **With the same thinking time it still wins, by less:** 56%. The drop from 60% is within the noise.
+- **It didn't memorize, thanks to the 8 versions.** On games it hadn't studied, its policy error was lower than with 2 layers, and its value error was similar.
 - **The two eyes are still wrong** with every network. More layers alone didn't fix it.
 
 ## Limits
 - Two starts per size, and luck matters: the two 2-layer networks won 127 and 98 games against the same opponent.
-- Every player used 100 simulations. In experiment 6, one look at the board took about 1.5 times longer with 4 layers, so with equal time the advantage would be smaller.
+- The time ratio was noisy (1.03 to 1.31), so "the same time" is approximate.
 - It wasn't tested whether the 4-layer network keeps improving when it plays itself.
