@@ -21,12 +21,12 @@ def node_with_children(stats: dict[int, tuple[int, int]]) -> Node:
 
 def test_select_prefers_a_barely_tried_move():
     root = node_with_children({X: (30, 41), Y: (10, 20), Z: (2, 8)})
-    assert select_child(root) is root.children[Z]
+    assert select_child(root, exploration=1.4) is root.children[Z]
 
 
 def test_select_returns_to_the_best_move_after_two_more_losses():
     root = node_with_children({X: (30, 41), Y: (10, 20), Z: (2, 10)})
-    assert select_child(root) is root.children[X]
+    assert select_child(root, exploration=1.4) is root.children[X]
 
 
 def test_without_exploration_select_takes_the_best_win_rate():

@@ -10,6 +10,8 @@ import random
 from gorules import Color, GameState, Point
 from players import Player
 
+EXPLORATION = 0.7  # c in UCB1. Beat the textbook 1.4 in matches on 5x5 (see README).
+
 
 class Node:
     """One position in the search tree."""
@@ -32,14 +34,14 @@ def ucb1_score(child: Node, parent_visits: int, exploration: float) -> float:
     return win_rate + bonus
 
 
-def select_child(node: Node, exploration: float = 1.4) -> Node:
+def select_child(node: Node, exploration: float = EXPLORATION) -> Node:
     """The child with the highest UCB1 score."""
     return max(node.children.values(),
                key=lambda child: ucb1_score(child, node.visits, exploration))
 
 
 def run_simulation(root: Node, rollout_player: Player, rng: random.Random,
-                   exploration: float = 1.4) -> None:
+                   exploration: float = EXPLORATION) -> None:
     """Grow the tree by one node and update the counts along the way."""
     node = root
     path = [root]
@@ -77,7 +79,7 @@ def backpropagate(path: list[Node], winner: Color) -> None:
 
 
 def make_mcts_player(simulations: int, rollout_player: Player, rng: random.Random,
-                     exploration: float = 1.4) -> Player:
+                     exploration: float = EXPLORATION) -> Player:
     """A player that builds a fresh tree for every move it has to choose."""
     def mcts_player(state: GameState) -> Point:
         root = Node(state)
