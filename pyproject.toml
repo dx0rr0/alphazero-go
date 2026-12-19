@@ -8,3 +8,13 @@ dependencies = []
 dev = [
     "pytest>=9.2.0",
 ]
+
+[build-system]
+requires = ["uv_build>=0.12,<0.13"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""  # the package is alphazero_go/, not src/alphazero_go/
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

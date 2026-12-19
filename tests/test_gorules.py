@@ -3,7 +3,7 @@ Run with:  uv run pytest -q
 """
 import pytest
 
-from gorules import Board, GameState, EMPTY, BLACK, WHITE, PASS, IllegalMove
+from alphazero_go.game.gorules import Board, GameState, EMPTY, BLACK, WHITE, PASS, IllegalMove
 
 
 def names(board, points):

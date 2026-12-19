@@ -1,9 +1,9 @@
 """Tests for players.py. Run with: uv run pytest -q"""
 import random
 
-from gorules import BLACK, PASS, WHITE, Board, GameState
-from players import (is_own_eye, make_eye_player, make_no_pass_player,
-                     make_random_player, play_game)
+from alphazero_go.game.gorules import BLACK, PASS, WHITE, Board, GameState
+from alphazero_go.players.players import (is_own_eye, make_eye_player, make_no_pass_player,
+                                          make_random_player, play_game)
 
 
 def test_random_games_end_with_a_winner():

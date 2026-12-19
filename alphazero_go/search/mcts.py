@@ -7,10 +7,10 @@ Piece 3: a player that searches, then plays the most-visited move.
 import math
 import random
 
-from gorules import Color, GameState, Point
-from players import Player
+from alphazero_go.game.gorules import Color, GameState, Point
+from alphazero_go.players.players import Player
 
-EXPLORATION = 0.7  # c in UCB1. Beat the textbook 1.4 in matches on 5x5 (see README).
+EXPLORATION = 0.7  # c in UCB1. Beat the textbook 1.4 in matches on 5x5 (see experiments/04_exploration_c).
 
 
 class Node:

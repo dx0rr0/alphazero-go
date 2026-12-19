@@ -1,9 +1,10 @@
 """Tests for mcts.py. Run with: uv run pytest -q"""
 import random
 
-from gorules import GameState, PASS, WHITE
-from mcts import Node, backpropagate, make_mcts_player, run_simulation, select_child
-from players import make_random_player
+from alphazero_go.game.gorules import GameState, PASS, WHITE
+from alphazero_go.search.mcts import (Node, backpropagate, make_mcts_player, run_simulation,
+                                      select_child)
+from alphazero_go.players.players import make_random_player
 
 X, Y, Z = 12, 7, 0  # three arbitrary first moves: C3, C4, A5
 

@@ -1,7 +1,7 @@
 """Go rules engine.
 
 Piece 1: the board, groups and liberties.
-Piece 2: playing a move (steps 1-4 of the move procedure in notes.md).
+Piece 2: playing a move (steps 1-4, numbered in Board.play).
 Piece 3: GameState: whose turn, ko (step 5), passes and the end of the game.
 Piece 4: scoring (Tromp-Taylor area) on Board, komi and the winner on GameState.
 

@@ -1,12 +1,12 @@
 """Players and a game loop.
 
 A player is any function that takes a GameState and returns a move (a point or PASS).
-Step 2's MCTS player will have the same shape, so play_game works for both.
+The MCTS player has the same shape, so play_game works for both.
 """
 import random
 from typing import Callable
 
-from gorules import EMPTY, PASS, GameState, IllegalMove, Point
+from alphazero_go.game.gorules import EMPTY, PASS, GameState, IllegalMove, Point
 
 Player = Callable[[GameState], Point]
 
