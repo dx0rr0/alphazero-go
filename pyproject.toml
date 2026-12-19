@@ -2,7 +2,10 @@
 name = "alphazero-go"
 version = "0.1.0"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "numpy>=2.4.6",
+    "torch>=2.16.0",
+]
 
 [dependency-groups]
 dev = [
@@ -18,3 +21,12 @@ module-root = ""  # the package is alphazero_go/, not src/alphazero_go/
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# PyTorch without GPU support: a much smaller download on Linux.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }

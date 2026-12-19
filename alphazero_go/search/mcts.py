@@ -78,12 +78,19 @@ def backpropagate(path: list[Node], winner: Color) -> None:
             node.wins += 1
 
 
+def search(state: GameState, simulations: int, rollout_player: Player, rng: random.Random,
+           exploration: float = EXPLORATION) -> Node:
+    """Build a fresh tree from this position. Returns its root, whose children hold the visits."""
+    root = Node(state)
+    for _ in range(simulations):
+        run_simulation(root, rollout_player, rng, exploration)
+    return root
+
+
 def make_mcts_player(simulations: int, rollout_player: Player, rng: random.Random,
                      exploration: float = EXPLORATION) -> Player:
     """A player that builds a fresh tree for every move it has to choose."""
     def mcts_player(state: GameState) -> Point:
-        root = Node(state)
-        for _ in range(simulations):
-            run_simulation(root, rollout_player, rng, exploration)
+        root = search(state, simulations, rollout_player, rng, exploration)
         return max(root.children, key=lambda move: root.children[move].visits)
     return mcts_player
