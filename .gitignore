@@ -5,3 +5,4 @@ __pycache__/
 *.onnx
 checkpoints/
 experiments/*/runs/
+experiments/*/games.pkl
