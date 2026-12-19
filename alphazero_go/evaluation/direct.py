@@ -1,0 +1,51 @@
+"""A match between two networks."""
+import random
+from functools import partial
+from multiprocessing import Pool
+from pathlib import Path
+from typing import NamedTuple
+
+import torch
+
+from alphazero_go.game.gorules import BLACK, GameState
+from alphazero_go.network.network import load_network
+from alphazero_go.search.network_search import make_network_evaluator, search
+from alphazero_go.training.self_play import choose_move
+
+
+class DirectResult(NamedTuple):
+    wins: int  # of the first network
+    wins_as_black: int
+    games: int
+    different_games: int
+
+    def __str__(self) -> str:
+        half = self.games // 2
+        return (f"{self.wins}/{self.games}, as Black {self.wins_as_black}/{half}, "
+                f"as White {self.wins - self.wins_as_black}/{half}; {self.different_games} different games")
+
+
+def play_one(game_number: int, first: Path, second: Path, simulations: int) -> tuple[bool, tuple]:
+    """One game, with the first moves drawn in proportion to their visits. Without that,
+    two networks would repeat the same game. The first network is Black in even games."""
+    torch.set_num_threads(1)  # one game on every core
+    rng = random.Random(f"direct-{game_number}")
+    evaluators = [make_network_evaluator(load_network(path)) for path in (first, second)]
+    first_is_black = game_number % 2 == 0
+    if not first_is_black:
+        evaluators.reverse()
+    state, moves = GameState.new_game(5, 24.5), []
+    while not state.is_over():
+        root = search(state, simulations, evaluators[len(moves) % 2])
+        moves.append(choose_move(root, len(moves), rng))
+        state = state.play(moves[-1])
+    return (state.winner() == BLACK) == first_is_black, tuple(moves)
+
+
+def play_direct_match(first: Path, second: Path, games: int = 200, simulations: int = 100,
+                      processes: int = 8) -> DirectResult:
+    with Pool(processes) as pool:
+        results = pool.map(partial(play_one, first=first, second=second, simulations=simulations),
+                           range(games), chunksize=1)
+    won = [first_won for first_won, _ in results]
+    return DirectResult(sum(won), sum(won[0::2]), games, len({moves for _, moves in results}))

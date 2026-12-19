@@ -21,6 +21,12 @@ uv run pytest -q
 uv run python scripts/match.py 100,0.7,A random --games 100
 ```
 
+Play against a network you have trained (experiment 7 trains one in 5 minutes):
+
+```
+uv run python scripts/play.py experiments/07_first_training/runs/100_simulations/0024.pt --color black --thoughts
+```
+
 A player is `random` or MCTS settings: simulations per move, exploration constant c, and rollout (the random player that finishes the simulated games).
 
 ## Layout
@@ -47,5 +53,6 @@ tests/
 | [5](experiments/05_rollouts/) | Do smarter rollouts help? | Stronger per simulation, but slower: no clear gain |
 | [6](experiments/06_network_size/) | How big should the network be? | 32 filters and 2 layers: without search, it beats the MCTS it learned from in 89% of games |
 | [7](experiments/07_first_training/) | Can it learn from zero in 5 minutes? With 50 or 100 simulations? | Yes, with both. The one trained with 100 wins 66% of their direct games |
+| [8](experiments/08_eight_versions/) | Do turned and mirrored positions help? | Yes: 75% of the games after the same amount of self-play |
 
 Games with the same seed and settings always play out the same. Times depend on the machine, and a laptop on battery can be about 3x slower, so only compare times measured in the same match.
