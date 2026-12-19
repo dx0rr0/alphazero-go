@@ -19,7 +19,7 @@ EMBEDDING_SIZE = 2  # numbers learned for each of the three values: white, empty
 
 
 class PolicyValueNet(nn.Module):
-    def __init__(self, filters: int = 32, layers: int = 3):
+    def __init__(self, filters: int = 32, layers: int = 2):  # sizes: experiments/06
         super().__init__()
         self.embedding = nn.Embedding(3, EMBEDDING_SIZE)
         convolutions = []

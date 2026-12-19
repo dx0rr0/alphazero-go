@@ -36,6 +36,21 @@ For comparison, plain MCTS with 100 simulations needs about 60 ms for its first 
 - **32 filters and 2 layers had the most wins,** but its lead over 32x3 and 16x3 is 4 to 5 games in 100, within the noise.
 - **Width is cheap:** going from 4 to 32 filters costs about 15% more time with 2 layers. **Batches are the big saving:** 64 positions at once cost 6 to 15 times less per position.
 
+## Why did 4 layers do worse?
+`why_depth.py` (about 5 minutes) compares the error on the positions it trained on with the error on the test games. 32 filters, average of two training runs; lower is better.
+
+| Layers | Passes | Policy: training / test | Value: training / test |
+|---|---|---|---|
+| 2 | 10 | 0.1305 / 0.1341 | 0.48 / 0.63 |
+| 4 | 10 | 0.1337 / 0.1367 | 0.33 / 0.73 |
+| 2 | 40 | 0.1299 / 0.1349 | 0.30 / 0.66 |
+| 4 | 40 | 0.1310 / 0.1374 | 0.11 / 0.88 |
+
+- **Value head: it memorized.** The deep network knows the results of its training games almost perfectly, and gets worse on new games. There are only 640 results to learn from.
+- **Policy head: it learned more slowly.** After 10 passes it was behind even on its own training positions. With 40 passes it nearly caught up there, but not on the test games.
+- Skip connections, the usual help for deep networks, lowered the training error but not the test error.
+- So the likely limit here is the number of games, not the size of the network. Not tested: the same comparison with more games.
+
 ## Limits
 - Two training runs per size, at komi 0.5. Self-play may need a different size.
 - The policy loss (distance to the shares of visits) barely separates the sizes: 0.134 to 0.140, against 0.142 for giving every legal move the same percentage. With 100 simulations the visits are spread out, so this number says much less than the matches.
