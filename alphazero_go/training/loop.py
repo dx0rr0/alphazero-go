@@ -11,7 +11,7 @@ from typing import NamedTuple
 import torch
 
 from alphazero_go.network.network import PolicyValueNet, save_network
-from alphazero_go.search.network_search import make_network_evaluator
+from alphazero_go.search.fast_search import make_fast_evaluator
 from alphazero_go.training.self_play import Card, play_against_itself
 from alphazero_go.training.study import eight_versions, join, measure, study, to_batch
 
@@ -40,7 +40,7 @@ def play_one(game_number: int, weights: dict, settings: TrainingSettings) -> lis
     network = PolicyValueNet(settings.filters, settings.layers)
     network.load_state_dict({name: torch.from_numpy(values) for name, values in weights.items()})
     rng = random.Random(f"{settings.seed}-{game_number}")
-    return play_against_itself(make_network_evaluator(network), settings.simulations,
+    return play_against_itself(make_fast_evaluator(network, settings.size), settings.simulations,
                                settings.size, settings.komi, rng)
 
 

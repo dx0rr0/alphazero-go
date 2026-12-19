@@ -9,7 +9,7 @@ import torch
 
 from alphazero_go.game.gorules import BLACK, GameState
 from alphazero_go.network.network import load_network
-from alphazero_go.search.network_search import make_network_evaluator, search
+from alphazero_go.search.fast_search import make_fast_evaluator, search, start
 from alphazero_go.training.self_play import choose_move
 
 
@@ -30,12 +30,12 @@ def play_one(game_number: int, first: Path, second: Path, simulations: tuple[int
     two networks would repeat the same game. The first network is Black in even games."""
     torch.set_num_threads(1)  # one game on every core
     rng = random.Random(f"direct-{game_number}")
-    players = [(make_network_evaluator(load_network(path)), count)
+    players = [(make_fast_evaluator(load_network(path), 5), count)
                for path, count in zip((first, second), simulations)]
     first_is_black = game_number % 2 == 0
     if not first_is_black:
         players.reverse()
-    state, moves = GameState.new_game(5, 24.5), []
+    state, moves = start(GameState.new_game(5, 24.5)).state, []
     while not state.is_over():
         evaluate, count = players[len(moves) % 2]
         root = search(state, count, evaluate)

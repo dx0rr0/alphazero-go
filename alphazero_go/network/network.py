@@ -36,17 +36,21 @@ class PolicyValueNet(nn.Module):
         self.pass_head = nn.Linear(filters, 1)
         self.value_head = nn.Linear(filters, 1)
 
+    def prepare(self, stones: Tensor, to_play: Tensor, passed: Tensor) -> Tensor:
+        """The input of the first layer: a few numbers per point."""
+        batch, size, _ = stones.shape
+        board = self.embedding(stones + 1).permute(0, 3, 1, 2)  # -1, 0, 1 -> rows 0, 1, 2
+        turn_grid = to_play.view(batch, 1, 1, 1).expand(batch, 1, size, size)
+        passed_grid = passed.view(batch, 1, 1, 1).expand(batch, 1, size, size)
+        return torch.cat([board, turn_grid, passed_grid], dim=1)
+
     def forward(self, stones: Tensor, to_play: Tensor, passed: Tensor) -> tuple[Tensor, Tensor]:
         """Takes a batch of positions, as encode() makes them.
 
         Returns the scores of every move, with pass last (softmax turns them into
         percentages), and the value from -1 to +1, where +1 means Black wins.
         """
-        batch, size, _ = stones.shape
-        board = self.embedding(stones + 1).permute(0, 3, 1, 2)  # -1, 0, 1 -> rows 0, 1, 2
-        turn_grid = to_play.view(batch, 1, 1, 1).expand(batch, 1, size, size)
-        passed_grid = passed.view(batch, 1, 1, 1).expand(batch, 1, size, size)
-        features = self.convolutions(torch.cat([board, turn_grid, passed_grid], dim=1))
+        features = self.convolutions(self.prepare(stones, to_play, passed))
 
         move_scores = self.move_head(features).flatten(1)  # one per point
         whole_board = features.mean(dim=(2, 3))

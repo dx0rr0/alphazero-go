@@ -15,10 +15,10 @@ import torch
 from alphazero_go.game.gorules import BLACK, GameState
 from alphazero_go.network.network import load_network
 from alphazero_go.players.players import make_random_player
-from alphazero_go.search import mcts, network_search
+from alphazero_go.search import fast_search, mcts, network_search
 from alphazero_go.training.self_play import choose_move
 
-PLAIN_MCTS = "plain MCTS"  # the only player without a network file
+PLAIN_MCTS = "plain MCTS"
 POINTS = 400 / math.log(10)  # Elo points per unit of log-odds
 
 
@@ -74,9 +74,36 @@ def think_for(seconds: float, simulate: Callable[[], None]) -> int:
     return count
 
 
-@lru_cache
-def load_evaluator(path: str) -> network_search.Evaluator:
-    return network_search.make_network_evaluator(load_network(path))
+class Entrant(NamedTuple):
+    """A player of the ratings."""
+    search: str  # "fast", "readable" (network_search.py) or "plain" (no network)
+    network: str | None = None  # its file
+
+
+def new_thinker(entrant: Entrant, size: int, seconds: float, rng: random.Random):
+    """Returns a function that thinks about a position: state -> (root of its tree, simulations).
+    A new one for every game, so that nobody remembers positions from earlier games."""
+    if entrant.search == "plain":
+        rollout_player = make_random_player(rng)
+        new_root, simulate = mcts.Node, lambda root: mcts.run_simulation(root, rollout_player, rng)
+    elif entrant.search == "readable":
+        evaluate = network_search.make_network_evaluator(load_once(entrant.network))
+        new_root = lambda state: network_search.Node(state, probability=1.0)
+        simulate = lambda root: network_search.run_simulation(root, evaluate)
+    elif entrant.search == "fast":
+        fast_evaluate = fast_search.make_fast_evaluator(load_once(entrant.network), size)
+        new_root = fast_search.start
+        simulate = lambda root: fast_search.run_simulation(root, fast_evaluate)
+    else:
+        raise ValueError(f"unknown search: {entrant.search}")
+
+    def think(state: GameState):
+        root = new_root(state)
+        return root, think_for(seconds, lambda: simulate(root))
+    return think
+
+
+load_once = lru_cache(load_network)
 
 
 class TimedGame(NamedTuple):
@@ -86,27 +113,20 @@ class TimedGame(NamedTuple):
     simulations: tuple[float, float]  # average per move, for Black and for White
 
 
-def play_timed_game(job: tuple[str, str, str], paths: dict[str, str], seconds: float,
+def play_timed_game(job: tuple[str, str, str], entrants: dict[str, Entrant], seconds: float,
                     size: int = 5, komi: float = 24.5) -> TimedGame:
     """One game where both players think the same time per move. The first moves are drawn in
     proportion to their visits, so the games are different. job: Black, White, random seed."""
     torch.set_num_threads(1)  # there is already one game on every core
     black, white, seed = job
     rng = random.Random(seed)
+    thinkers = [new_thinker(entrants[name], size, seconds, rng) for name in (black, white)]
     state = GameState.new_game(size, komi)
     counts = ([], [])
     moves_played = 0
     while not state.is_over():
-        name = (black, white)[moves_played % 2]
-        if name == PLAIN_MCTS:
-            root = mcts.Node(state)
-            rollout_player = make_random_player(rng)
-            count = think_for(seconds, lambda: mcts.run_simulation(root, rollout_player, rng))
-        else:
-            root = network_search.Node(state, probability=1.0)
-            evaluate = load_evaluator(paths[name])
-            count = think_for(seconds, lambda: network_search.run_simulation(root, evaluate))
-        counts[moves_played % 2].append(count)
+        root, simulations = thinkers[moves_played % 2](state)
+        counts[moves_played % 2].append(simulations)
         state = state.play(choose_move(root, moves_played, rng))
         moves_played += 1
     averages = tuple(sum(side) / len(side) for side in counts)

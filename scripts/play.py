@@ -6,7 +6,7 @@ import argparse
 
 from alphazero_go.game.gorules import BLACK, PASS, WHITE, GameState, IllegalMove
 from alphazero_go.network.network import load_network
-from alphazero_go.search.network_search import make_network_evaluator, search
+from alphazero_go.search.fast_search import make_fast_evaluator, search
 
 
 def name(state: GameState, move: int) -> str:
@@ -15,10 +15,11 @@ def name(state: GameState, move: int) -> str:
 
 def network_move(state: GameState, evaluate, simulations: int, thoughts: bool) -> int:
     root = search(state, simulations, evaluate)
-    best = sorted(root.children, key=lambda move: root.children[move].visits, reverse=True)
+    visits = {move: child.visits for move, child in root.children.items()}
+    best = sorted(visits, key=visits.get, reverse=True)
     if thoughts:
-        favourites = ", ".join(f"{name(state, move)} {root.children[move].visits}" for move in best[:4])
-        print(f"   it thinks: value {evaluate(state)[1]:+.2f} (+1 = Black wins), visits {favourites}")
+        favourites = ", ".join(f"{name(state, move)} {visits[move]}" for move in best[:4])
+        print(f"   it thinks: value {root.value:+.2f} (+1 = Black wins), visits {favourites}")
     return best[0]
 
 
@@ -45,7 +46,7 @@ def main() -> None:
     parser.add_argument("--thoughts", action="store_true", help="show what the network thinks")
     args = parser.parse_args()
 
-    evaluate = make_network_evaluator(load_network(args.network))
+    evaluate = make_fast_evaluator(load_network(args.network), args.size)
     yours = BLACK if args.color == "black" else WHITE
     state = GameState.new_game(args.size, args.komi)
     print("X = Black, O = White")

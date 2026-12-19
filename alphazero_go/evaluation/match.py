@@ -14,7 +14,7 @@ from alphazero_go.network.network import load_network
 from alphazero_go.players.players import (Player, make_eye_player, make_no_pass_player,
                                           make_random_player, play_game)
 from alphazero_go.search.mcts import EXPLORATION, make_mcts_player
-from alphazero_go.search.network_search import make_network_player
+from alphazero_go.search.fast_search import make_fast_player
 
 # The random players that can finish MCTS's simulated games.
 ROLLOUTS = {"A": make_random_player, "B": make_no_pass_player, "C": make_eye_player}
@@ -69,10 +69,10 @@ class TimedPlayer:
         return move
 
 
-def build_player(settings: AnySettings, rng: random.Random) -> TimedPlayer:
+def build_player(settings: AnySettings, size: int, rng: random.Random) -> TimedPlayer:
     if isinstance(settings, NetworkSettings):
         torch.set_num_threads(1)  # a match already runs one game on every core
-        return TimedPlayer(make_network_player(load_network(settings.path), settings.simulations))
+        return TimedPlayer(make_fast_player(load_network(settings.path), size, settings.simulations))
     player = ROLLOUTS[settings.rollout](rng)
     if settings.simulations > 0:
         player = make_mcts_player(settings.simulations, player, rng, settings.exploration)
@@ -91,7 +91,7 @@ def play_one(game_number: int, first: AnySettings, second: AnySettings,
              size: int, komi: float, seed: int) -> GameResult:
     """One game. The first player is Black in even-numbered games and White in odd ones."""
     rng = random.Random(f"{seed}-{game_number}")  # every game has its own random numbers
-    first_player, second_player = build_player(first, rng), build_player(second, rng)
+    first_player, second_player = build_player(first, size, rng), build_player(second, size, rng)
     if game_number % 2 == 0:
         final_state, _ = play_game(first_player, second_player, size, komi)
         first_won = final_state.winner() == BLACK

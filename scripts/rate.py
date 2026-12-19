@@ -12,7 +12,7 @@ from functools import partial
 from multiprocessing import Pool
 from pathlib import Path
 
-from alphazero_go.evaluation.elo import PLAIN_MCTS, Rating, fit_elo, play_timed_game
+from alphazero_go.evaluation.elo import PLAIN_MCTS, Entrant, Rating, fit_elo, play_timed_game
 
 FOLDER = Path(__file__).parents[1] / "ratings"
 SECONDS = 0.25  # per move
@@ -45,26 +45,29 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--games", type=int, default=16, help="per pair and round, half with each colour")
+    parser.add_argument("--only", default="", help="only pairs where a name contains this, like a new player")
     parser.add_argument("--seconds", type=float, default=SECONDS)
     parser.add_argument("--results", type=Path, default=FOLDER / "results.json")
     args = parser.parse_args()
 
-    paths = json.loads((FOLDER / "players.json").read_text())
+    entrants = {name: Entrant(**entrant)
+                for name, entrant in json.loads((FOLDER / "players.json").read_text()).items()}
     results = load_results(args.results)
     if any(game["seconds"] != args.seconds for game in results):
         parser.error("these results were played with another time per move")
-    play = partial(play_timed_game, paths=paths, seconds=args.seconds)
+    play = partial(play_timed_game, entrants=entrants, seconds=args.seconds)
     with Pool(8) as pool:
         for round_number in range(args.rounds):
             start = time.perf_counter()
             # New players start where they are written in players.json: next to the one before them.
             ratings = fit_elo(count_wins(results), PLAIN_MCTS) if results else {}
             elo, last = {}, 0.0
-            for name in paths:
+            for name in entrants:
                 last = elo[name] = ratings[name].elo if name in ratings else last + 0.001
-            ranking = sorted(paths, key=elo.get)
+            ranking = sorted(entrants, key=elo.get)
             pairs = [(ranking[i], ranking[i + gap]) for gap in range(1, NEIGHBOURS + 1)
-                     for i in range(len(ranking) - gap)]
+                     for i in range(len(ranking) - gap)
+                     if any(args.only in name for name in (ranking[i], ranking[i + gap]))]
             jobs = [(*pair[::1 if game % 2 else -1], f"{len(results)}-{pair}-{game}")
                     for game in range(args.games) for pair in pairs]
             games = pool.map(play, jobs, chunksize=1)

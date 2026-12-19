@@ -4,14 +4,14 @@ import random
 import pytest
 
 from alphazero_go.game.gorules import PASS, GameState
-from alphazero_go.search.network_search import Node, run_simulation
+from alphazero_go.search.fast_search import Judgement, rank, run_simulation, start
 from alphazero_go.training.self_play import (VARIED_MOVES, add_noise, choose_move,
                                              play_against_itself, visit_shares)
 
 
-def knows_nothing(state: GameState) -> tuple[dict[int, float], float]:
+def knows_nothing(state: GameState) -> Judgement:
     moves = state.legal_moves()
-    return {move: 1 / len(moves) for move in moves}, 0.0
+    return rank({move: 1 / len(moves) for move in moves}, 0.0)
 
 
 def play(seed: int, komi: float = 24.5):
@@ -42,7 +42,7 @@ def test_games_differ_but_a_seed_repeats_its_game():
 
 
 def test_noise_changes_the_percentages_and_keeps_their_sum():
-    root = Node(GameState.new_game(5), 1.0)
+    root = start(GameState.new_game(5))
     run_simulation(root, knows_nothing)
     before = [child.probability for child in root.children.values()]
     add_noise(root, random.Random(0))
@@ -53,7 +53,7 @@ def test_noise_changes_the_percentages_and_keeps_their_sum():
 
 
 def test_late_moves_are_the_most_visited():
-    root = Node(GameState.new_game(5), 1.0)
+    root = start(GameState.new_game(5))
     for _ in range(40):
         run_simulation(root, knows_nothing)
     root.children[7].visits = 20

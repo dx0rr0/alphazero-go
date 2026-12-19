@@ -1,7 +1,7 @@
 """Tests for elo.py. Run with: uv run pytest -q"""
 import pytest
 
-from alphazero_go.evaluation.elo import PLAIN_MCTS, fit_elo, play_timed_game, think_for, win_chance
+from alphazero_go.evaluation.elo import PLAIN_MCTS, Entrant, fit_elo, play_timed_game, think_for, win_chance
 from alphazero_go.network.network import PolicyValueNet, save_network
 
 
@@ -38,8 +38,10 @@ def test_thinking_stops_when_the_time_is_up():
     assert think_for(0.02, lambda: None) > 100
 
 
-def test_a_network_can_play_plain_mcts_by_time(tmp_path):
+@pytest.mark.parametrize("search", ["fast", "readable"])
+def test_a_network_can_play_plain_mcts_by_time(tmp_path, search):
     save_network(PolicyValueNet(filters=4), tmp_path / "net.pt")
-    game = play_timed_game(("net", PLAIN_MCTS, "0"), {"net": str(tmp_path / "net.pt")}, 0.001, size=3)
+    entrants = {"net": Entrant(search, str(tmp_path / "net.pt")), PLAIN_MCTS: Entrant("plain")}
+    game = play_timed_game(("net", PLAIN_MCTS, "0"), entrants, 0.001, size=3)
     assert (game.black, game.white) == ("net", PLAIN_MCTS)
     assert min(game.simulations) >= 2
