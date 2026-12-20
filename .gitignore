@@ -6,3 +6,4 @@ __pycache__/
 checkpoints/
 experiments/*/runs/
 experiments/*/games.pkl
+engines/

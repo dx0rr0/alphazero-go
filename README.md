@@ -59,6 +59,7 @@ tests/
 | [10](experiments/10_more_layers/) | Can a bigger network learn from the games of a smaller one? | Yes, in 24 seconds. With the same cards, 4 layers beat 2 in 60% of games, and in 56% with equal thinking time |
 | [11](experiments/11_where_the_time_goes/) | Where does the time of a move go? | 44% network, 39% rules, 4% choosing where to go. Only 1 in 10 of the boards it creates is ever visited. Without that waste, and without PyTorch, the same search is 7 to 10 times faster, still in Python |
 | [12](experiments/12_first_7x7/) | Can a 5x5 network play 7x7 without training there? | Yes: it won all 104 games against plain MCTS and an untrained network. Stronger opponents are needed |
+| [13](experiments/13_katago/) | Who can beat it on 7x7? | KataGo. Our network wins 93% against an early version, 18% against a middle one and 0% against a late one |
 
 All the networks are compared in the [Elo ratings](ratings/), with 0.25 seconds per move for everyone.
 
