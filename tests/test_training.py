@@ -80,3 +80,18 @@ def test_the_loop_saves_every_network_and_can_play_a_match(tmp_path):
     player = parse_settings(f"{tmp_path / '0001.pt'},4")
     assert isinstance(player, NetworkSettings)
     assert len(play_match(player, RANDOM, games=2, size=3, processes=2).games) == 2
+
+
+def test_training_can_start_from_a_network_and_continue_later(tmp_path):
+    settings = TrainingSettings(minutes=0.001, simulations=4, games=4, validation_games=1, steps=2,
+                                handful=8, filters=4, size=3, komi=0.5, processes=2)
+    torch.manual_seed(5)
+    first = PolicyValueNet(filters=4)
+    save_network(first, tmp_path / "first.pt")
+    log = train(settings, tmp_path / "run", start_from=tmp_path / "first.pt")
+    started = load_network(tmp_path / "run/0000.pt").state_dict()
+    assert all(torch.equal(values, started[name]) for name, values in first.state_dict().items())
+
+    longer = train(settings._replace(minutes=log[-1]["minutes"] + 0.001), tmp_path / "run", resume=True)
+    assert longer[:len(log)] == log and len(longer) > len(log)
+    assert longer[-1]["games"] == 4 * len(longer)

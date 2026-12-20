@@ -10,14 +10,17 @@ from typing import NamedTuple
 
 import torch
 
-from alphazero_go.network.network import PolicyValueNet, save_network
+from alphazero_go.network.network import PolicyValueNet, load_network, save_network
 from alphazero_go.search.fast_search import make_fast_evaluator
 from alphazero_go.training.self_play import Card, play_against_itself
 from alphazero_go.training.study import eight_versions, join, measure, study, to_batch
 
 
+MEMORY = "to_resume.pt"  # the recent cards and the state of the optimizer, to continue later
+
+
 class TrainingSettings(NamedTuple):
-    minutes: float  # of playing and studying; it finishes the iteration it is in
+    minutes: float  # of playing and studying in total; it finishes the iteration it is in
     simulations: int = 50  # per move in self-play
     games: int = 40  # per iteration
     validation_games: int = 4  # of those, how many are kept apart to check for memorizing
@@ -44,22 +47,38 @@ def play_one(game_number: int, weights: dict, settings: TrainingSettings) -> lis
                                settings.size, settings.komi, rng)
 
 
-def train(settings: TrainingSettings, folder: Path) -> list[dict]:
-    """Start from random weights. Saves in the folder the network after every iteration
-    (0000.pt is the untrained one) and log.json, with one entry per iteration."""
-    folder.mkdir(parents=True, exist_ok=True)
-    for old_file in folder.glob("*.pt"):
-        old_file.unlink()
-    torch.manual_seed(settings.seed)
-    network = PolicyValueNet(settings.filters, settings.layers)
-    optimizer = torch.optim.Adam(network.parameters(), lr=settings.learning_rate)
-    generator = torch.Generator().manual_seed(settings.seed)
-    save_network(network, folder / "0000.pt")
+def train(settings: TrainingSettings, folder: Path, start_from: Path | None = None,
+          resume: bool = False) -> list[dict]:
+    """Saves in the folder the network after every iteration (0000.pt is the one it starts
+    with) and log.json, with one entry per iteration.
 
+    It starts from random weights, or from the network in start_from. With resume, it continues
+    the training saved in the folder instead, up to the new total of minutes."""
+    folder.mkdir(parents=True, exist_ok=True)
     recent_training = deque(maxlen=settings.keep_iterations)
     recent_validation = deque(maxlen=settings.keep_iterations)
     log = []
-    seconds_playing = seconds_studying = 0.0
+    generator = torch.Generator().manual_seed(settings.seed)
+    if resume:
+        log = json.loads((folder / "log.json").read_text())["log"]
+        network = load_network(folder / f"{len(log):04}.pt")
+    else:
+        for old_file in folder.glob("*.pt"):
+            old_file.unlink()
+        torch.manual_seed(settings.seed)
+        network = load_network(start_from) if start_from else PolicyValueNet(settings.filters, settings.layers)
+        save_network(network, folder / "0000.pt")
+    if (network.filters, network.layers) != (settings.filters, settings.layers):
+        raise ValueError("the settings have another network size")
+    optimizer = torch.optim.Adam(network.parameters(), lr=settings.learning_rate)
+    if resume:
+        saved = torch.load(folder / MEMORY)
+        optimizer.load_state_dict(saved["optimizer"])
+        generator.set_state(saved["generator"])
+        recent_training.extend(saved["training"])
+        recent_validation.extend(saved["validation"])
+    seconds_playing = 60 * log[-1]["minutes_playing"] if log else 0.0
+    seconds_studying = 60 * log[-1]["minutes"] - seconds_playing if log else 0.0
     with Pool(settings.processes) as pool:
         pool.map(abs, range(settings.processes))  # wait for the processes before the clock starts
         while seconds_playing + seconds_studying < 60 * settings.minutes:
@@ -95,4 +114,6 @@ def train(settings: TrainingSettings, folder: Path) -> list[dict]:
             })
             save_network(network, folder / f"{len(log):04}.pt")
             (folder / "log.json").write_text(json.dumps({"settings": settings._asdict(), "log": log}, indent=1))
+    torch.save({"optimizer": optimizer.state_dict(), "generator": generator.get_state(),
+                "training": list(recent_training), "validation": list(recent_validation)}, folder / MEMORY)
     return log
