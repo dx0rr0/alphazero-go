@@ -95,3 +95,20 @@ def test_training_can_start_from_a_network_and_continue_later(tmp_path):
     longer = train(settings._replace(minutes=log[-1]["minutes"] + 0.001), tmp_path / "run", resume=True)
     assert longer[:len(log)] == log and len(longer) > len(log)
     assert longer[-1]["games"] == 4 * len(longer)
+
+
+def test_training_can_also_study_the_cards_of_another_training(tmp_path, monkeypatch):
+    settings = TrainingSettings(minutes=0.001, simulations=4, games=4, validation_games=1, steps=2,
+                                handful=8, filters=4, size=3, komi=0.5, processes=2)
+    train(settings, tmp_path / "other")
+    others = torch.load(tmp_path / "other/to_resume.pt")["training"]
+    studied = []
+    monkeypatch.setattr("alphazero_go.training.loop.study", lambda network, optimizer, cards, *rest: studied.append(cards))
+    log = train(settings._replace(seed=1), tmp_path / "run", also_study=tmp_path / "other")
+    own = torch.load(tmp_path / "run/to_resume.pt")["training"]
+    assert len(studied) == len(log)
+    for cards in studied:
+        for number, batch in enumerate(others):
+            before = sum(len(b["winner"]) for b in others[:number])
+            assert torch.equal(cards["stones"][before:before + len(batch["winner"])], batch["stones"])
+    assert len(studied[-1]["winner"]) == sum(len(b["winner"]) for b in [*others, *own])

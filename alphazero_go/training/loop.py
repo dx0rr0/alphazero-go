@@ -48,15 +48,17 @@ def play_one(game_number: int, weights: dict, settings: TrainingSettings) -> lis
 
 
 def train(settings: TrainingSettings, folder: Path, start_from: Path | None = None,
-          resume: bool = False) -> list[dict]:
+          resume: bool = False, also_study: Path | None = None) -> list[dict]:
     """Saves in the folder the network after every iteration (0000.pt is the one it starts
     with) and log.json, with one entry per iteration.
 
     It starts from random weights, or from the network in start_from. With resume, it continues
-    the training saved in the folder instead, up to the new total of minutes."""
+    the training saved in the folder instead, up to the new total of minutes. also_study is the
+    folder of another training: its last cards are studied too, and never forgotten."""
     folder.mkdir(parents=True, exist_ok=True)
     recent_training = deque(maxlen=settings.keep_iterations)
     recent_validation = deque(maxlen=settings.keep_iterations)
+    others = torch.load(also_study / MEMORY)["training"] if also_study else []
     log = []
     generator = torch.Generator().manual_seed(settings.seed)
     if resume:
@@ -95,7 +97,7 @@ def train(settings: TrainingSettings, folder: Path, start_from: Path | None = No
             apart = settings.validation_games
             recent_validation.append(to_batch([card for game in games[:apart] for card in game]))
             recent_training.append(to_batch([card for game in games[apart:] for card in game]))
-            training = join(list(recent_training))
+            training = join([*others, *recent_training])
             to_study = eight_versions(training) if settings.eight_versions else training
             study(network, optimizer, to_study, settings.steps, settings.handful, generator)
             seconds_studying += time.perf_counter() - start

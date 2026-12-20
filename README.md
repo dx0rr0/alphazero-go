@@ -61,6 +61,7 @@ tests/
 | [12](experiments/12_first_7x7/) | Can a 5x5 network play 7x7 without training there? | Yes: it won all 104 games against plain MCTS and an untrained network. Stronger opponents are needed |
 | [13](experiments/13_katago/) | Who can beat it on 7x7? | KataGo. Our network wins 93% against an early version, 18% against a middle one and 0% against a late one |
 | [14](experiments/14_training_7x7/) | Train on 7x7 from the 5x5 network, or from zero? | Both work. After 5 minutes, they win 63% and 48% against the middle KataGo (18% before). The difference between them could be luck |
+| [15](experiments/15_study_all_games/) | Study only the recent games, or all the games we have? | All of them did better: 64% against 56% versus the middle KataGo, and 58% in the direct match, though it could still be luck. Nobody has won a game against the late KataGo yet |
 
 All the networks are compared in the [Elo ratings](ratings/), with 0.25 seconds per move for everyone.
 
